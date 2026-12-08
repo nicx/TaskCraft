@@ -335,6 +335,9 @@ pub struct LangQ {
 }
 
 fn lang_of(q: Option<&str>) -> String {
+    if q == Some("de-x-du") {
+        return "de".into();
+    }
     q.filter(|l| !l.is_empty() && l.len() <= 10 && l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')).unwrap_or("en").to_string()
 }
 
@@ -561,6 +564,7 @@ mod tests {
     fn words_and_languages() {
         assert_eq!(words("Login fails on the login page"), ["login", "fails", "page"]);
         assert_eq!(lang_of(Some("de")), "de");
+        assert_eq!(lang_of(Some("de-x-du")), "de");
         assert_eq!(lang_of(Some("x\"; drop")), "en");
     }
 }
