@@ -591,6 +591,7 @@ export type TwoFactorPolicyValue = 'off' | 'admins' | 'everyone'
 
 interface Policy {
   requireTwoFactor: TwoFactorPolicyValue
+  skipSsoMfa: boolean
   /** everyone with a second factor */
   enrolled: string[]
   people: { total: number; enrolled: number }
@@ -612,18 +613,26 @@ export function TwoFactorPolicy() {
   const policy = useTwoFactorPolicy()
   const mine = useMfaStatus()
   const [choice, setChoice] = useState<TwoFactorPolicyValue | null>(null)
+  const [skipSsoChoice, setSkipSsoChoice] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const current = policy.data?.requireTwoFactor ?? 'off'
   const value = choice ?? current
+  const currentSkipSso = policy.data?.skipSsoMfa ?? false
+  const skipSsoMfa = skipSsoChoice ?? currentSkipSso
+  const changed = value !== current || skipSsoMfa !== currentSkipSso
   const unenrolledMe = !!mine.data && !mine.data.enabled && mine.data.passkeys === 0
   const save = async (e: FormEvent) => {
     e.preventDefault()
     setBusy(true)
     setErr('')
     try {
-      await api.put('/admin/security', { requireTwoFactor: value })
+      await api.put('/admin/security', {
+        requireTwoFactor: value,
+        ...(skipSsoMfa !== currentSkipSso ? { skipSsoMfa } : {}),
+      })
       setChoice(null)
+      setSkipSsoChoice(null)
       await qc.invalidateQueries({ queryKey: ['admin', 'security'] })
       qc.invalidateQueries({ queryKey: ['mfa'] })
       toast(t('Two-factor policy saved'))
@@ -652,6 +661,11 @@ export function TwoFactorPolicy() {
             </button>
           ))}
         </div>
+        <label className="row small">
+          <input type="checkbox" checked={skipSsoMfa} onChange={(e) => setSkipSsoChoice(e.target.checked)} />
+          {t('Skip local two-factor authentication after single sign-on')}
+        </label>
+        <p className="small muted">{t('Your SSO provider controls additional verification. Password sign-ins still follow the local two-factor policy. Turning this option off ends sessions that skipped local verification.')}</p>
         {p && (
           <div className="sec-figures small muted">
             <span><ShieldCheck size={14} style={{ verticalAlign: '-2px' }} /> {t('{enrolled} of {total} people have a second factor', { enrolled: p.people.enrolled, total: p.people.total })}</span>
@@ -662,7 +676,7 @@ export function TwoFactorPolicy() {
       <div className="adm-card-foot">
         {err && <span className="error-text adm-foot-msg" role="alert">{err}</span>}
         {!err && value !== 'off' && value !== current && unenrolledMe && <span className="small adm-foot-msg" style={{ color: 'var(--warning)' }}>{t('You have no second factor yet: you’ll set one up right after saving.')}</span>}
-        <button type="submit" className="btn btn-primary" disabled={busy || value === current}>{t('Save changes')}</button>
+        <button type="submit" className="btn btn-primary" disabled={busy || !p || !changed}>{t('Save changes')}</button>
       </div>
     </form>
   )

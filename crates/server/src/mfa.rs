@@ -333,6 +333,9 @@ pub async fn second_step_cookie(state: &AppState, user: Uuid, next: Option<&str>
 /// For sign-ins that end in a redirect (single sign-on): `(Set-Cookie, location)` for a session —
 /// or, when the person has a second factor, for the second step on `/login?mfa=1`.
 pub async fn session_or_second_step(state: &AppState, user: Uuid, headers: &HeaderMap, next: &str) -> Result<(String, String), ApiError> {
+    if let Some(cookie) = crate::auth::create_sso_session_if_mfa_skipped(state, user, headers).await? {
+        return Ok((cookie, next.to_string()));
+    }
     if let Some(cookie) = second_step_cookie(state, user, Some(next)).await? {
         return Ok((cookie, format!("/login?mfa=1&next={}", urlencode(next))));
     }

@@ -315,8 +315,12 @@ pub async fn login(State(state): State<AppState>, headers: HeaderMap, Json(req):
 // ---- administration --------------------------------------------------------------------------
 
 async fn policy_json(state: &AppState, workspace: Uuid) -> ApiResult<Value> {
-    let policy: Option<String> =
-        sqlx::query_scalar("SELECT settings->>'requireTwoFactor' FROM workspaces WHERE id = $1").bind(workspace).fetch_one(&state.db).await?;
+    let (policy, skip_sso_mfa): (Option<String>, bool) = sqlx::query_as(
+        "SELECT settings->>'requireTwoFactor', COALESCE(settings->'skipSsoMfa' = 'true'::jsonb, false) FROM workspaces WHERE id = $1",
+    )
+    .bind(workspace)
+    .fetch_one(&state.db)
+    .await?;
     let rows: Vec<(Uuid, bool, bool, bool)> = sqlx::query_as(
         "SELECT u.id, u.status = 'active', u.role IN ('owner', 'admin'),
                 u.totp_enabled_at IS NOT NULL OR EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = u.id)
@@ -328,6 +332,7 @@ async fn policy_json(state: &AppState, workspace: Uuid) -> ApiResult<Value> {
     let count = |admins: bool, enrolled: bool| rows.iter().filter(|r| r.1 && (!admins || r.2) && (!enrolled || r.3)).count();
     Ok(json!({
         "requireTwoFactor": policy.filter(|p| mfa::POLICIES.contains(&p.as_str())).unwrap_or_else(|| "off".into()),
+        "skipSsoMfa": skip_sso_mfa,
         // everyone with a second factor (the Users list marks them)
         "enrolled": rows.iter().filter(|r| r.3).map(|r| r.0).collect::<Vec<_>>(),
         // active people: all and admins, and how many of them have a second factor
@@ -346,6 +351,7 @@ pub async fn policy(State(state): State<AppState>, CurrentUser(user): CurrentUse
 #[serde(rename_all = "camelCase")]
 pub struct PolicyUpdate {
     require_two_factor: String,
+    skip_sso_mfa: Option<bool>,
 }
 
 /// `PUT /admin/security {requireTwoFactor: off | admins | everyone}` — people it applies to who
@@ -356,13 +362,26 @@ pub async fn put_policy(State(state): State<AppState>, SessionUser(user): Sessio
     if !mfa::POLICIES.contains(&v) {
         return Err(ApiError::bad("requireTwoFactor must be off, admins or everyone"));
     }
-    sqlx::query("UPDATE workspaces SET settings = settings || jsonb_build_object('requireTwoFactor', $2::text) WHERE id = $1")
+    let mut tx = state.db.begin().await?;
+    sqlx::query(
+        "UPDATE workspaces SET settings = settings || jsonb_build_object('requireTwoFactor', $2::text)
+            || CASE WHEN $3::bool IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('skipSsoMfa', $3::bool) END WHERE id = $1",
+    )
         .bind(user.workspace_id)
         .bind(v)
-        .execute(&state.db)
+        .bind(req.skip_sso_mfa)
+        .execute(&mut *tx)
         .await?;
-    audit(&state, user.workspace_id, Some(user.id), "workspace.two_factor_policy", None, json!({"requireTwoFactor": v})).await;
-    Ok(Json(policy_json(&state, user.workspace_id).await?))
+    if req.skip_sso_mfa == Some(false) {
+        sqlx::query("DELETE FROM sessions s USING users u WHERE s.user_id = u.id AND u.workspace_id = $1 AND s.sso_mfa_bypassed")
+            .bind(user.workspace_id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    let policy = policy_json(&state, user.workspace_id).await?;
+    audit(&state, user.workspace_id, Some(user.id), "workspace.two_factor_policy", None, json!({"requireTwoFactor": v, "skipSsoMfa": policy["skipSsoMfa"]})).await;
+    Ok(Json(policy))
 }
 
 /// `POST /users/{id}/reset-mfa` (admins) — for people who lost their phone and recovery codes:

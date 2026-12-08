@@ -51,6 +51,41 @@ async fn first_step(app: &TestApp, c: &reqwest::Client, email: &str) -> Value {
 }
 
 #[tokio::test]
+async fn redirect_sso_can_skip_local_mfa_without_exempting_password_sign_in() {
+    let app = spawn().await;
+    let owner = app.setup(false).await;
+    enrol(&app, &owner).await;
+    let (mia, id) = app.user(&owner, "Mia", "mia@example.com", "member").await;
+    let user_id = id.parse().unwrap();
+    let finish = || async { taskcraft::sso::finish(&app.state, user_id, &Default::default(), "/").await.unwrap() };
+    let policy = async |skip| {
+        let body = json!({"requireTwoFactor": "everyone", "skipSsoMfa": skip});
+        assert_eq!(call(&app, &owner, Method::PUT, "/admin/security", body).await.0, 200);
+    };
+    assert_eq!(get(&owner, app.url("/admin/security")).await["skipSsoMfa"], false);
+    policy(true).await;
+    assert_eq!(get(&mia, app.url("/me")).await["mustSetUpTwoFactor"], true);
+
+    let sso = finish().await;
+    assert_eq!(sso.headers()["location"], "/");
+    let cookie = sso.headers()["set-cookie"].to_str().unwrap().split(';').next().unwrap().to_string();
+    let c = client();
+    let sso_me = || async { c.get(app.url("/me")).header("cookie", &cookie).send().await.unwrap().json::<Value>().await.unwrap() };
+    let info = sso_me().await;
+    assert_eq!(info["user"]["id"], id);
+    assert_eq!(info["mustSetUpTwoFactor"], false);
+
+    enrol(&app, &mia).await;
+    first_step(&app, &client(), "mia@example.com").await;
+    assert_eq!(finish().await.headers()["location"], "/");
+    policy(false).await;
+    assert!(sso_me().await["user"].is_null(), "sessions that skipped local MFA are revoked");
+    assert!(finish().await.headers()["location"].to_str().unwrap().starts_with("/login?mfa=1"));
+    policy(true).await;
+    assert!(sso_me().await["user"].is_null(), "re-enabling does not restore revoked sessions");
+}
+
+#[tokio::test]
 async fn totp_login_recovery_codes_sessions_and_admin_reset() {
     let app = spawn().await;
     let owner = app.setup(false).await;

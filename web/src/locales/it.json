@@ -3128,6 +3128,8 @@
   "Two-factor authentication of {name} was reset": "L’autenticazione a due fattori di {name} è stata reimpostata",
   "Two-factor authentication, passkeys and where you’re signed in.": "Autenticazione a due fattori, passkey e dove hai effettuato l’accesso.",
   "Two-factor policy saved": "Regola per l’autenticazione a due fattori salvata",
+  "Skip local two-factor authentication after single sign-on": "Salta l’autenticazione locale a due fattori dopo l’accesso SSO",
+  "Your SSO provider controls additional verification. Password sign-ins still follow the local two-factor policy. Turning this option off ends sessions that skipped local verification.": "Il provider SSO gestisce la verifica aggiuntiva. Gli accessi con password continuano a seguire la regola locale per l’autenticazione a due fattori. Disattivare questa opzione termina le sessioni che hanno saltato la verifica locale.",
   "Two-factor sign-in": "Accesso con secondo fattore",
   "Type": "Tipo",
   "Type {key} to confirm": "Digita {key} per confermare",

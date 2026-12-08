@@ -643,7 +643,7 @@ pub fn browser_cookie(value: &str, max_age: i64, cross_site_post: bool, secure: 
 
 /// After a successful sign-in: a session and the redirect to `next`.
 pub async fn finish(state: &AppState, user: Uuid, headers: &HeaderMap, next: &str) -> Result<Response, SignInError> {
-    // two-factor authentication: people with a second factor continue on `/login?mfa=1`
+    // Unless the workspace delegates MFA to SSO, people with a local factor take a second step.
     let (cookie, to) = crate::mfa::session_or_second_step(state, user, headers, next).await.map_err(|e| anyhow::anyhow!("{e}"))?;
     let mut res = Redirect::to(&to).into_response();
     let h = res.headers_mut();

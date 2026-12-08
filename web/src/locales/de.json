@@ -3070,6 +3070,8 @@
   "Two-factor authentication of {name} was reset": "Die Zwei-Faktor-Authentifizierung von {name} wurde zurückgesetzt",
   "Two-factor authentication, passkeys and where you’re signed in.": "Zwei-Faktor-Authentifizierung, Passkeys und wo Sie angemeldet sind.",
   "Two-factor policy saved": "Regel für die Zwei-Faktor-Authentifizierung gespeichert",
+  "Skip local two-factor authentication after single sign-on": "Lokale Zwei-Faktor-Authentifizierung nach SSO überspringen",
+  "Your SSO provider controls additional verification. Password sign-ins still follow the local two-factor policy. Turning this option off ends sessions that skipped local verification.": "Dein SSO-Anbieter steuert die zusätzliche Überprüfung. Für Passwortanmeldungen gilt weiterhin die lokale Zwei-Faktor-Regel. Beim Ausschalten dieser Option enden Sitzungen, die die lokale Überprüfung übersprungen haben.",
   "Two-factor sign-in": "Anmeldung mit zweitem Faktor",
   "Type": "Typ",
   "Type {key} to confirm": "Zur Bestätigung {key} eingeben",

@@ -97,6 +97,15 @@ pub fn token_hash(token: &str) -> Vec<u8> {
 
 /// Creates a session and returns the `Set-Cookie` header value.
 pub async fn create_session(state: &AppState, user_id: Uuid, headers: &HeaderMap) -> Result<String, ApiError> {
+    create_session_inner(state, user_id, headers, false).await?.ok_or(ApiError::Unauthorized)
+}
+
+/// Attempts to start a session without local MFA after a verified redirect-based SSO sign-in.
+pub(crate) async fn create_sso_session_if_mfa_skipped(state: &AppState, user_id: Uuid, headers: &HeaderMap) -> Result<Option<String>, ApiError> {
+    create_session_inner(state, user_id, headers, true).await
+}
+
+async fn create_session_inner(state: &AppState, user_id: Uuid, headers: &HeaderMap, sso_mfa_bypassed: bool) -> Result<Option<String>, ApiError> {
     let token = random_token();
     let days = state.config.session_days;
     let ua = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok()).map(|s| s.chars().take(300).collect::<String>());
@@ -106,16 +115,30 @@ pub async fn create_session(state: &AppState, user_id: Uuid, headers: &HeaderMap
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.split(',').next())
         .map(|v| v.trim().chars().take(64).collect::<String>());
-    sqlx::query("INSERT INTO sessions (token_hash, user_id, expires_at, user_agent, ip) VALUES ($1, $2, now() + make_interval(days => $3), $4, $5)")
+    // Lock the workspace during an exempt sign-in so disabling the policy can revoke every
+    // exempt session, including one being created at the same time.
+    let added = sqlx::query(
+        "WITH bypass_allowed AS (
+             SELECT 1 FROM users u JOIN workspaces w ON w.id = u.workspace_id
+             WHERE $6 AND u.id = $2 AND w.settings->'skipSsoMfa' = 'true'::jsonb FOR SHARE OF w
+         )
+         INSERT INTO sessions (token_hash, user_id, expires_at, user_agent, ip, sso_mfa_bypassed)
+         SELECT $1, $2, now() + make_interval(days => $3), $4, $5, $6
+         WHERE NOT $6 OR EXISTS (SELECT 1 FROM bypass_allowed)",
+    )
         .bind(token_hash(&token))
         .bind(user_id)
         .bind(days as i32)
         .bind(ua)
         .bind(ip)
+        .bind(sso_mfa_bypassed)
         .execute(&state.db)
         .await?;
+    if added.rows_affected() == 0 {
+        return Ok(None);
+    }
     sqlx::query("UPDATE users SET last_login_at = now() WHERE id = $1").bind(user_id).execute(&state.db).await?;
-    Ok(session_cookie(&token, days * 86400, state.config.secure_cookies))
+    Ok(Some(session_cookie(&token, days * 86400, state.config.secure_cookies)))
 }
 
 pub fn session_cookie(token: &str, max_age: i64, secure: bool) -> String {
@@ -138,9 +161,11 @@ pub fn session_token(headers: &HeaderMap) -> Option<&str> {
 async fn user_from_session(state: &AppState, token: &str) -> Result<Option<(User, bool)>, ApiError> {
     let row: Option<(Uuid, Uuid, Option<String>, String, String, String, bool)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT u.id, u.workspace_id, u.email, u.name, u.role, u.status,
-                u.totp_enabled_at IS NULL AND NOT EXISTS (SELECT 1 FROM passkeys pk WHERE pk.user_id = u.id) AND {} AS must_enroll
+                NOT s.sso_mfa_bypassed AND u.totp_enabled_at IS NULL
+                  AND NOT EXISTS (SELECT 1 FROM passkeys pk WHERE pk.user_id = u.id) AND {} AS must_enroll
            FROM sessions s JOIN users u ON u.id = s.user_id JOIN workspaces w ON w.id = u.workspace_id
           WHERE s.token_hash = $1 AND s.expires_at > now() AND u.status = 'active'
+            AND (NOT s.sso_mfa_bypassed OR COALESCE(w.settings->'skipSsoMfa' = 'true'::jsonb, false))
             AND ($2 <= 0 OR s.last_seen_at > now() - make_interval(mins => $2))",
         crate::mfa::POLICY_APPLIES_SQL
     )))
