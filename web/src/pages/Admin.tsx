@@ -258,7 +258,7 @@ function WorkspaceForm({ me }: { me: Me }) {
     setErr('')
     try {
       await api.put('/admin/workspace', { name: name.trim(), accentColor: accent ? accent.toLowerCase() : null, defaultLanguage: lang || null, weekStart, timeZone: tz || null, dateFormat: dateFormat || null })
-      await qc.invalidateQueries({ queryKey: ['me'] })
+      await Promise.all([qc.invalidateQueries({ queryKey: ['me'] }), qc.invalidateQueries({ queryKey: ['setup'] })])
       toast(t('Workspace settings saved'))
     } catch (e) {
       setErr((e as Error).message)
@@ -350,7 +350,7 @@ function LogoCard({ me }: { me: Me }) {
     try {
       const r = await fetch('/api/admin/workspace/logo', { method: 'PUT', headers: { 'x-taskcraft': '1', 'content-type': f.type }, body: f })
       if (!r.ok) throw new Error((await r.json().catch(() => null))?.message ?? r.statusText)
-      await qc.invalidateQueries({ queryKey: ['me'] })
+      await Promise.all([qc.invalidateQueries({ queryKey: ['me'] }), qc.invalidateQueries({ queryKey: ['setup'] })])
       toast(t('Logo saved'))
     } catch (e) {
       setErr((e as Error).message)
@@ -362,7 +362,7 @@ function LogoCard({ me }: { me: Me }) {
     setBusy(true)
     try {
       await api.del('/admin/workspace/logo')
-      await qc.invalidateQueries({ queryKey: ['me'] })
+      await Promise.all([qc.invalidateQueries({ queryKey: ['me'] }), qc.invalidateQueries({ queryKey: ['setup'] })])
       toast(t('Logo removed'))
     } finally {
       setBusy(false)
