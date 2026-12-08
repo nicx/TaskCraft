@@ -17,8 +17,10 @@ use crate::auth::{
 use crate::error::{ApiError, ApiResult};
 
 pub async fn setup_status(State(state): State<AppState>) -> ApiResult<Json<Value>> {
-    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM workspaces").fetch_one(&state.db).await?;
-    Ok(Json(json!({ "needsSetup": n == 0, "mail": state.mailer.enabled() })))
+    let workspace: Option<(String, Value)> =
+        sqlx::query_as("SELECT name, settings FROM workspaces ORDER BY created_at LIMIT 1").fetch_optional(&state.db).await?;
+    let branding = workspace.as_ref().map(|(name, settings)| json!({"name": name, "favicon": crate::features::favicon_url(settings)}));
+    Ok(Json(json!({ "needsSetup": workspace.is_none(), "mail": state.mailer.enabled(), "branding": branding })))
 }
 
 #[derive(Deserialize)]
@@ -200,6 +202,7 @@ pub async fn me(
             "ai": crate::ai::available(&state, user.workspace_id).await,
             "aiSetup": if user.is_admin() { crate::ai::setup_json(&state) } else { Value::Null },
             "logo": crate::features::logo_url(&settings),
+            "favicon": crate::features::favicon_url(&settings),
             "virusScanning": user.is_admin() && state.config.clamav_address.as_deref().is_some_and(|a| !a.is_empty()),
             "maxUploadMb": state.config.max_upload_mb,
         },

@@ -57,8 +57,20 @@ async fn features_announcement_and_logo() {
     assert_eq!(r.headers()["content-type"], "image/png");
     assert_eq!(r.bytes().await.unwrap().to_vec(), png);
     assert_eq!(reqwest::get(app.url("/workspace/logo")).await.unwrap().status(), 401, "for the workspace's people");
+    let setup = reqwest::get(app.url("/setup")).await.unwrap().json::<serde_json::Value>().await.unwrap();
+    let branding = &setup["branding"];
+    let me = get(&member, app.url("/me")).await;
+    assert_eq!(branding["name"], me["workspace"]["name"]);
+    assert_eq!(branding["favicon"], me["workspace"]["favicon"]);
+    let favicon = branding["favicon"].as_str().unwrap();
+    assert!(favicon.starts_with("/api/workspace/favicon?v="), "{favicon}");
+    let r = reqwest::get(format!("{}{favicon}", app.base)).await.unwrap();
+    assert_eq!(r.headers()["content-type"], "image/png");
+    assert_eq!(r.bytes().await.unwrap().to_vec(), png);
     assert_eq!(send(&c, Method::DELETE, app.url("/admin/workspace/logo"), serde_json::Value::Null).await.0, 204);
-    assert_eq!(get(&member, app.url("/me")).await["workspace"]["logo"], serde_json::Value::Null);
+    let me = get(&member, app.url("/me")).await;
+    assert_eq!(me["workspace"]["logo"], serde_json::Value::Null);
+    assert_eq!(me["workspace"]["favicon"], "/favicon.svg");
 }
 
 #[tokio::test]

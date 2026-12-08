@@ -306,6 +306,7 @@ pub fn api() -> Router<AppState> {
         .route("/admin/workspace", put(admin::put_workspace))
         .route("/admin/workspace/logo", put(crate::features::put_logo).delete(crate::features::delete_logo))
         .route("/workspace/logo", get(crate::features::logo))
+        .route("/workspace/favicon", get(crate::features::favicon))
         .route("/admin/audit", get(admin::audit_log))
         .route("/admin/stats", get(admin::stats))
         .route("/admin/mail", get(email::status))

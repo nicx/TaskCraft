@@ -212,6 +212,29 @@ pub async fn logo(State(state): State<AppState>, CurrentUser(user): CurrentUser)
         .into_response())
 }
 
+/// The workspace mark shown in the browser tab, including before sign-in.
+pub async fn favicon(State(state): State<AppState>) -> ApiResult<Response> {
+    let workspace: Option<(Uuid, bool)> =
+        sqlx::query_as("SELECT id, settings ? 'logo' FROM workspaces ORDER BY created_at LIMIT 1").fetch_optional(&state.db).await?;
+    if let Some((id, true)) = workspace
+        && let Ok(blob) = state.blobs.get(&logo_key(id)).await
+    {
+        let bytes = blob.bytes().await.map_err(|e| ApiError::Internal(e.into()))?;
+        if let Some(kind) = image_type(&bytes) {
+            return Ok(([(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, "no-cache"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], bytes)
+                .into_response());
+        }
+    }
+    Ok(([(header::CACHE_CONTROL, "no-cache")], axum::response::Redirect::temporary("/favicon.svg")).into_response())
+}
+
+pub fn favicon_url(settings: &Value) -> String {
+    match settings["logo"]["at"].as_i64() {
+        Some(v) => format!("/api/workspace/favicon?v={v}"),
+        None => "/favicon.svg".into(),
+    }
+}
+
 /// The logo's address for the web app (None: TaskCraft's own mark).
 pub fn logo_url(settings: &Value) -> Value {
     match settings["logo"]["at"].as_i64() {

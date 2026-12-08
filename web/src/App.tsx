@@ -1,5 +1,5 @@
 import { t } from './i18n'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, setDateSettings } from './api'
@@ -39,11 +39,24 @@ const Assets = lazy(() => import('./pages/Assets'))
 const Tests = lazy(() => import('./pages/Tests'))
 const TestRun = lazy(() => import('./pages/TestRun'))
 
+interface SetupStatus {
+  needsSetup: boolean
+  branding?: { name: string; favicon: string } | null
+}
+
 export default function App() {
-  const setup = useQuery({ queryKey: ['setup'], queryFn: () => api.get<{ needsSetup: boolean }>('/setup') })
+  const setup = useQuery({ queryKey: ['setup'], queryFn: () => api.get<SetupStatus>('/setup') })
   const me = useMe()
   const loc = useLocation()
   const user = me.data?.user
+  const workspace = me.data?.workspace
+  const workspaceName = workspace?.name ?? setup.data?.branding?.name
+  const favicon = workspace?.favicon ?? setup.data?.branding?.favicon
+  useEffect(() => {
+    document.title = workspaceName || 'TaskCraft'
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    if (icon) icon.href = favicon ?? '/api/workspace/favicon'
+  }, [workspaceName, favicon])
   // the workspace requires two-factor authentication and this person hasn't set it up yet
   const gate = useTwoFactorGate(!!user && !!me.data?.mustSetUpTwoFactor)
   useLiveUpdates(!!user && !gate.show)
