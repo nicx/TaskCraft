@@ -221,8 +221,9 @@ pub async fn favicon(State(state): State<AppState>) -> ApiResult<Response> {
     {
         let bytes = blob.bytes().await.map_err(|e| ApiError::Internal(e.into()))?;
         if let Some(kind) = image_type(&bytes) {
-            return Ok(([(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, "no-cache"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], bytes)
-                .into_response());
+            return Ok(
+                ([(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, "no-cache"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], bytes).into_response()
+            );
         }
     }
     Ok(([(header::CACHE_CONTROL, "no-cache")], axum::response::Redirect::temporary("/favicon.svg")).into_response())
