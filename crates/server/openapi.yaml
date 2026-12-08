@@ -3696,9 +3696,23 @@ paths:
                   mail:
                     type: boolean
                     description: outgoing e-mail is configured
+                  branding:
+                    type:
+                    - object
+                    - 'null'
+                    properties:
+                      name:
+                        type: string
+                      favicon:
+                        type: string
+                    required:
+                    - name
+                    - favicon
+                    description: browser branding before sign-in
                 required:
                 - needsSetup
                 - mail
+                - branding
       security:
       - {}
     post:
@@ -16089,6 +16103,30 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /workspace/favicon:
+    get:
+      tags:
+      - Administration
+      summary: The workspace's browser icon
+      operationId: getWorkspaceFavicon
+      description: Public, including before sign-in. Without an uploaded logo, redirects to TaskCraft's default icon.
+      responses:
+        '200':
+          description: the image (or JPEG, GIF, WebP)
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '307':
+          description: Default favicon
+          headers:
+            Location:
+              schema:
+                type: string
+              description: where the browser goes next
+      security:
+      - {}
   /admin/agents:
     get:
       tags:
@@ -19363,6 +19401,9 @@ components:
               - string
               - 'null'
               description: 'the logo''s address (/api/workspace/logo?v=…); null: TaskCraft''s mark'
+            favicon:
+              type: string
+              description: the browser icon's address
           required:
           - id
           - name

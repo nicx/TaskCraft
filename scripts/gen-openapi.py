@@ -654,6 +654,7 @@ schemas["Me"] = obj(
                     "ai": d(boolean, "AI assistance can be used (the server has a model and the workspace hasn't turned it off)"),
                     "aiSetup": null(obj({"provider": enum("anthropic", "openai-compatible"), "model": txt, "local": d(boolean, "the model runs in the server's own network")}), "the AI setup (admins only)"),
                     "logo": null(txt, "the logo's address (/api/workspace/logo?v=…); null: TaskCraft's mark"),
+                    "favicon": d(txt, "the browser icon's address"),
                 },
                 ["id", "name"],
             ),
@@ -820,8 +821,10 @@ schemas["Team"] = obj(
 
 # --- Auth & account
 op("get", "/setup", "getSetupStatus", "Auth & account", "Whether first-run setup is needed",
-   desc="Also allowed while two-factor setup is required.",
-   res=ok(obj({"needsSetup": d(boolean, "no workspace exists yet"), "mail": d(boolean, "outgoing e-mail is configured")}, ["needsSetup", "mail"])), auth="public")
+    desc="Also allowed while two-factor setup is required.",
+    res=ok(obj({"needsSetup": d(boolean, "no workspace exists yet"), "mail": d(boolean, "outgoing e-mail is configured"),
+                "branding": null(obj({"name": txt, "favicon": txt}, ["name", "favicon"]), "browser branding before sign-in")},
+               ["needsSetup", "mail", "branding"])), auth="public")
 op("post", "/setup", "completeSetup", "Auth & account", "First-run setup: create the workspace and its owner",
    desc="Works once (409 afterwards). Signs the owner in. The password needs at least 8 characters.",
    req=body(obj({
@@ -3458,7 +3461,10 @@ op("put", "/admin/workspace/logo", "putWorkspaceLogo", "Administration", "Set th
 op("delete", "/admin/workspace/logo", "deleteWorkspaceLogo", "Administration", "Remove the logo (TaskCraft's mark again)",
    desc="Workspace admins, in the browser.", auth="session", res=NO)
 op("get", "/workspace/logo", "getWorkspaceLogo", "Administration", "The workspace's logo",
-   desc="Anyone in the workspace (404 without one).", res=raw("image/png", "the image (or JPEG, GIF, WebP)"))
+    desc="Anyone in the workspace (404 without one).", res=raw("image/png", "the image (or JPEG, GIF, WebP)"))
+op("get", "/workspace/favicon", "getWorkspaceFavicon", "Administration", "The workspace's browser icon",
+   desc="Public, including before sign-in. Without an uploaded logo, redirects to TaskCraft's default icon.", auth="public",
+   res={**raw("image/png", "the image (or JPEG, GIF, WebP)"), **redirect("Default favicon", "307")})
 # ---- test management ----
 T_RESULT = enum("untested", "passed", "failed", "blocked", "skipped")
 T_PRIORITY = enum("low", "medium", "high", "critical")
