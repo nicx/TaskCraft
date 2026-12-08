@@ -14,6 +14,7 @@ import { ProjectIcon } from '../icons'
 import CreateIssue, { type CreateDefaults } from './CreateIssue'
 import CommandPalette from './CommandPalette'
 import IssueView from './IssueView'
+import SidebarResizeHandle from './SidebarResizeHandle'
 import { TimerChip } from './Timer'
 
 const CreateCtx = createContext<(d?: CreateDefaults) => void>(() => {})
@@ -129,7 +130,7 @@ export default function Layout() {
           {user && <UserMenu name={user.name} id={user.id} email={user.email} isAdmin={isAdmin} onLogout={logout} />}
         </header>
 
-        <aside className="sidebar">
+        <aside className="sidebar" id="navigation-sidebar">
           {projectKey ? (
             <>
               <Link to="/projects" className="nav-item faint" style={{ fontSize: 12.5, height: 26 }}>← {t('All projects')}</Link>
@@ -189,6 +190,7 @@ export default function Layout() {
             </>
           )}
         </aside>
+        <SidebarResizeHandle />
 
         <main className="main" id="main">
           <AnnouncementBar announcement={me.data?.workspace?.announcement} />
