@@ -769,11 +769,12 @@ schemas["SignInMethods"] = obj(
 schemas["SecurityPolicy"] = obj(
     {
         "requireTwoFactor": enum("off", "admins", "everyone", desc="who must have a second factor (admins: owners and admins)"),
+        "skipSsoMfa": d(boolean, "successful redirect-based SSO sign-ins need no local second factor"),
         "enrolled": arr(uuid, "people with a second factor"),
         "people": obj({"total": num, "enrolled": num}, ["total", "enrolled"], "active people, and how many have a second factor"),
         "admins": obj({"total": num, "enrolled": num}, ["total", "enrolled"], "active owners and admins, and how many have a second factor"),
     },
-    ["requireTwoFactor", "enrolled", "people", "admins"],
+    ["requireTwoFactor", "skipSsoMfa", "enrolled", "people", "admins"],
     "The workspace's two-factor policy and who has a second factor.",
 )
 schemas["Person"] = obj(
@@ -981,8 +982,10 @@ op("delete", "/me/passkeys/{id}", "deletePasskey", "Security", "Remove a passkey
 op("get", "/admin/security", "getSecurityPolicy", "Security", "The workspace's two-factor policy",
    desc="Workspace admins.", res=ok(S("SecurityPolicy")))
 op("put", "/admin/security", "updateSecurityPolicy", "Security", "Require two-factor authentication",
-   desc="Workspace admins, browser sessions only. People it applies to who have no second factor yet can only set one up (or sign out) until they have; API tokens keep working.",
-   req=body(obj({"requireTwoFactor": enum("off", "admins", "everyone")}, ["requireTwoFactor"])), res=ok(S("SecurityPolicy")), auth="session")
+   desc="Workspace admins, browser sessions only. People it applies to who have no second factor yet can only set one up (or sign out) until they have; API tokens keep working. Disabling the SSO exception ends sessions that skipped local MFA.",
+   req=body(obj({"requireTwoFactor": enum("off", "admins", "everyone"),
+                 "skipSsoMfa": d(boolean, "allow successful redirect-based SSO to skip local MFA; omit to retain the existing value")},
+                ["requireTwoFactor"])), res=ok(S("SecurityPolicy")), auth="session")
 op("post", "/users/{id}/reset-mfa", "resetTwoFactor", "Security", "Reset someone's second factor",
    desc="Workspace admins, browser sessions only; only the owner resets admins. Removes the authenticator app and passkeys, signs the person out everywhere "
         "and deletes their API tokens. Not for yourself (400).",

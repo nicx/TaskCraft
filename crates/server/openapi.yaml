@@ -5364,7 +5364,8 @@ paths:
       summary: Require two-factor authentication
       operationId: updateSecurityPolicy
       description: Workspace admins, browser sessions only. People it applies to who have no second factor yet can only set
-        one up (or sign out) until they have; API tokens keep working.
+        one up (or sign out) until they have; API tokens keep working. Disabling the SSO exception ends sessions that skipped
+        local MFA.
       requestBody:
         required: true
         content:
@@ -5378,6 +5379,9 @@ paths:
                   - 'off'
                   - admins
                   - everyone
+                skipSsoMfa:
+                  type: boolean
+                  description: allow successful redirect-based SSO to skip local MFA; omit to retain the existing value
               required:
               - requireTwoFactor
       responses:
@@ -19713,6 +19717,9 @@ components:
           - admins
           - everyone
           description: 'who must have a second factor (admins: owners and admins)'
+        skipSsoMfa:
+          type: boolean
+          description: successful redirect-based SSO sign-ins need no local second factor
         enrolled:
           type: array
           items:
@@ -19743,6 +19750,7 @@ components:
           description: active owners and admins, and how many have a second factor
       required:
       - requireTwoFactor
+      - skipSsoMfa
       - enrolled
       - people
       - admins
