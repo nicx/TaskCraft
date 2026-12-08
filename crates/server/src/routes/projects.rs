@@ -372,10 +372,7 @@ pub async fn require_project_creation(state: &AppState, user: &User) -> ApiResul
         return Err(ApiError::Denied("guests can't create projects".into()));
     }
     if !user.is_admin() {
-        let settings: Value = sqlx::query_scalar("SELECT settings FROM workspaces WHERE id = $1")
-            .bind(user.workspace_id)
-            .fetch_one(&state.db)
-            .await?;
+        let settings: Value = sqlx::query_scalar("SELECT settings FROM workspaces WHERE id = $1").bind(user.workspace_id).fetch_one(&state.db).await?;
         if !can_create_projects(user, &settings) {
             return Err(ApiError::Denied("only workspace admins can create projects".into()));
         }

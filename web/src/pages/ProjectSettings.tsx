@@ -765,15 +765,17 @@ function DetailsSection() {
 
       <Section title={t('Clone, export, archive or delete')}>
         <div className="ps-danger">
-          {me?.canCreateProjects && <div className="ps-danger-row">
-            <div>
-              <div className="ps-strong">{t('Clone project')}</div>
-              <div className="faint small">
-                {t('A new project with this one’s workflow, issue types, fields, components, releases, sprints and settings — with or without its issues.')}
+          {me?.canCreateProjects && (
+            <div className="ps-danger-row">
+              <div>
+                <div className="ps-strong">{t('Clone project')}</div>
+                <div className="faint small">
+                  {t('A new project with this one’s workflow, issue types, fields, components, releases, sprints and settings — with or without its issues.')}
+                </div>
               </div>
+              <button className="btn" onClick={() => setCloning(true)}><Copy size={15} /> {t('Clone')}</button>
             </div>
-            <button className="btn" onClick={() => setCloning(true)}><Copy size={15} /> {t('Clone')}</button>
-          </div>}
+          )}
           <div className="ps-danger-row">
             <div>
               <div className="ps-strong">{t('Export project')}</div>

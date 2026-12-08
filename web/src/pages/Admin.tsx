@@ -243,14 +243,17 @@ function WorkspaceForm({ me }: { me: Me }) {
   const [weekStart, setWeekStart] = useState<'monday' | 'sunday'>(ws.weekStart === 'sunday' ? 'sunday' : 'monday')
   const [tz, setTz] = useState(ws.timeZone ?? '')
   const [dateFormat, setDateFormat] = useState<string>(ws.dateFormat ?? '')
-  const [adminOnlyProjectCreation, setAdminOnlyProjectCreation] = useState(me.adminOnlyProjectCreation ?? false)
+  const [projectCreationOverride, setProjectCreationOverride] = useState<boolean | null>(null)
   const zones = useMemo(() => timeZones(ws.timeZone ?? ''), [ws.timeZone])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const accentOk = !accent || HEX.test(accent)
+  const projectCreationRestricted = me.adminOnlyProjectCreation ?? false
+  const adminOnlyProjectCreation = projectCreationOverride ?? projectCreationRestricted
+  const projectCreationChanged = adminOnlyProjectCreation !== projectCreationRestricted
   const dirty =
     name.trim() !== ws.name || accent !== (ws.accentColor ?? '') || lang !== (ws.defaultLanguage ?? '') || weekStart !== (ws.weekStart === 'sunday' ? 'sunday' : 'monday') ||
-    tz !== (ws.timeZone ?? '') || dateFormat !== (ws.dateFormat ?? '') || adminOnlyProjectCreation !== (me.adminOnlyProjectCreation ?? false)
+    tz !== (ws.timeZone ?? '') || dateFormat !== (ws.dateFormat ?? '') || projectCreationChanged
   const save = async (e: FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return setErr(t('The workspace needs a name.'))
@@ -258,8 +261,12 @@ function WorkspaceForm({ me }: { me: Me }) {
     setBusy(true)
     setErr('')
     try {
-      await api.put('/admin/workspace', { name: name.trim(), accentColor: accent ? accent.toLowerCase() : null, defaultLanguage: lang || null, weekStart, timeZone: tz || null, dateFormat: dateFormat || null, adminOnlyProjectCreation })
+      await api.put('/admin/workspace', {
+        name: name.trim(), accentColor: accent ? accent.toLowerCase() : null, defaultLanguage: lang || null, weekStart, timeZone: tz || null, dateFormat: dateFormat || null,
+        ...(projectCreationChanged ? { adminOnlyProjectCreation } : {}),
+      })
       await qc.invalidateQueries({ queryKey: ['me'] })
+      setProjectCreationOverride(null)
       toast(t('Workspace settings saved'))
     } catch (e) {
       setErr((e as Error).message)
@@ -328,7 +335,7 @@ function WorkspaceForm({ me }: { me: Me }) {
         </div>
         <div className="field">
           <label className="row small">
-            <input type="checkbox" checked={adminOnlyProjectCreation} onChange={(e) => setAdminOnlyProjectCreation(e.target.checked)} />
+            <input type="checkbox" checked={adminOnlyProjectCreation} onChange={(e) => setProjectCreationOverride(e.target.checked === projectCreationRestricted ? null : e.target.checked)} />
             {t('Only workspace admins can create or clone projects')}
           </label>
         </div>

@@ -14,10 +14,8 @@ pub async fn put_workspace(State(state): State<AppState>, CurrentUser(user): Cur
     require_admin(&user)?;
     let name = req["name"].as_str().map(str::trim).filter(|n| !n.is_empty());
     let mut tx = state.db.begin().await?;
-    let mut settings: Value = sqlx::query_scalar("SELECT settings FROM workspaces WHERE id = $1 FOR UPDATE")
-        .bind(user.workspace_id)
-        .fetch_one(&mut *tx)
-        .await?;
+    let mut settings: Value =
+        sqlx::query_scalar("SELECT settings FROM workspaces WHERE id = $1 FOR UPDATE").bind(user.workspace_id).fetch_one(&mut *tx).await?;
     if let Some(value) = req.get("adminOnlyProjectCreation") {
         let admin_only = value.as_bool().ok_or_else(|| ApiError::bad("adminOnlyProjectCreation must be a boolean"))?;
         settings["adminOnlyProjectCreation"] = json!(admin_only);

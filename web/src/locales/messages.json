@@ -1,5 +1,4 @@
 [
- "Only workspace admins can create or clone projects",
  "— ignore —",
  "“{ending}” isn’t a file ending; write them like exe, bat, docm",
  "“{name}” by e-mail",
@@ -1918,6 +1917,7 @@
  "Only these people (and its author and project admins) can read it",
  "Only when its status is",
  "Only workspace admins (trying it out)",
+ "Only workspace admins can create or clone projects",
  "Only workspace admins can delete projects.",
  "Only workspace admins can export projects.",
  "Open",
