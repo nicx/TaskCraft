@@ -74,7 +74,10 @@ export function supported(tag: string | null | undefined): string | undefined {
 
 /** The language to use: profile, workspace default, the browser's preferences, English. */
 export function chooseLanguage(profile?: string | null, workspace?: string | null): string {
-  return supported(profile) ?? supported(workspace) ?? (navigator.languages ?? [navigator.language]).map(supported).find(Boolean) ?? 'en'
+  const configured = supported(profile) ?? supported(workspace)
+  if (configured) return configured
+  const browser = (navigator.languages ?? [navigator.language]).map(supported).find(Boolean)
+  return browser === 'de' ? 'de-x-du' : browser ?? 'en'
 }
 
 /** The language picked last time (until /me says otherwise). */

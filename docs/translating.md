@@ -43,9 +43,10 @@ is generated, don't edit it by hand.
 ## Writing good translations
 
 - **Address people the way the language does in software**: German uses the formal *Sie* in
-  `de.json`. The optional *Deutsch (Du)* interface loads `de-x-du.json` over it; add a matching
-  informal entry when a message addresses the reader, and use the base catalog for neutral
-  messages. The variant shares German formatting, search, and the existing German email catalog.
+  `de.json`. *Deutsch (Du)* loads `de-x-du.json` over it and is the default when the interface
+  detects German from the browser. An explicit profile or workspace language takes precedence.
+  Add a matching informal entry when a message addresses the reader, and use the base catalog
+  for neutral messages. The variant shares German formatting, search, and the existing German email catalog.
   French uses *vous*; Italian addresses people informally (*tu*). Stay consistent.
 - **Use the established terms** of the catalog: look up how *issue*, *sprint*, *release*,
   *workspace*, *time log* are already translated and use the same words (German: *Vorgang*,
