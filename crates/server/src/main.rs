@@ -177,6 +177,9 @@ fn healthcheck(bind: std::net::SocketAddr) -> anyhow::Result<()> {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    // sqlx's `sslmode=verify-ca` verifier uses rustls' process-wide provider, and both ring and aws-lc-rs
+    // are compiled in (reqwest brings aws-lc-rs), so rustls can't pick one by itself
+    let _ = tokio_rustls::rustls::crypto::ring::default_provider().install_default();
     let cli = Cli::parse();
     if let Some(Command::Healthcheck) = cli.command {
         return healthcheck(cli.config.bind);
