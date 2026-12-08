@@ -1,4 +1,5 @@
 {
+  "Only workspace admins can create or clone projects": "Nur Workspace-Admins können Projekte erstellen oder klonen",
   "— ignore —": "— ignorieren —",
   "“{ending}” isn’t a file ending; write them like exe, bat, docm": "„{ending}“ ist keine Dateiendung; schreiben Sie sie wie exe, bat, docm",
   "“{name}” by e-mail": "«{name}» per E-Mail",

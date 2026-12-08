@@ -765,7 +765,7 @@ function DetailsSection() {
 
       <Section title={t('Clone, export, archive or delete')}>
         <div className="ps-danger">
-          <div className="ps-danger-row">
+          {me?.canCreateProjects && <div className="ps-danger-row">
             <div>
               <div className="ps-strong">{t('Clone project')}</div>
               <div className="faint small">
@@ -773,7 +773,7 @@ function DetailsSection() {
               </div>
             </div>
             <button className="btn" onClick={() => setCloning(true)}><Copy size={15} /> {t('Clone')}</button>
-          </div>
+          </div>}
           <div className="ps-danger-row">
             <div>
               <div className="ps-strong">{t('Export project')}</div>
@@ -846,7 +846,7 @@ function DetailsSection() {
         />
       )}
       {deleting && <DeleteProjectDialog project={project} onClose={() => setDeleting(false)} />}
-      {cloning && <CloneProjectDialog project={project} onClose={() => setCloning(false)} />}
+      {cloning && me?.canCreateProjects && <CloneProjectDialog project={project} onClose={() => setCloning(false)} />}
     </>
   )
 }
