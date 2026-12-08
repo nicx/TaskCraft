@@ -630,6 +630,8 @@ A_PROVIDER_TYPE = enum("oidc", "github", "ldap", "saml")
 schemas["Me"] = obj(
     {
         "user": null(S("User"), "null when not signed in"),
+        "canCreateProjects": d(boolean, "the caller may create projects, subject to project permissions when cloning"),
+        "adminOnlyProjectCreation": d(boolean, "only workspace admins and owners may create projects"),
         "profile": obj({"title": ntxt("job title"), "locale": ntxt("interface language (null: the workspace default, else the browser's)"), "timezone": ntxt("IANA time zone")}),
         "preferences": d(S("Preferences"), "without the WikiCraft token"),
         "workspace": null(
@@ -1432,7 +1434,7 @@ schemas["CsvImportResult"] = obj(
 op("get", "/projects", "listProjects", "Projects", "Projects the caller can see",
    desc="With counts of open and done issues, the lead and the running sprint; archived projects last.", res=ok(arr(S("Project"))))
 op("post", "/projects", "createProject", "Projects", "Create a project",
-   desc="From a template (scrum, kanban, tracker or business: statuses, issue types, fields, a board, for scrum a first sprint). The caller becomes its admin and stars it. Guests can't create projects.",
+   desc="From a template (scrum, kanban, tracker or business: statuses, issue types, fields, a board, for scrum a first sprint). The caller becomes its admin and stars it. Guests can't create projects. A workspace may limit project creation to its admins and owners.",
    req=body(S("NewProject")), res=created(obj({"id": uuid, "key": txt}, ["id", "key"])), err="409")
 op("get", "/projects/{key}", "getProject", "Projects", "A project with its configuration",
    desc="Statuses, issue types, versions, components, custom fields, open sprints, boards and allowed transitions.", res=ok(S("ProjectDetail")))
@@ -1648,7 +1650,7 @@ op("get", "/projects/{key}/export", "exportProject", "Projects", "Export a proje
    "and the files as files/<attachment id>; another TaskCraft imports it with POST /admin/backup-imports. People are matched by e-mail address there. Not the trash.",
    auth="session", res=raw("application/zip", "KEY-yyyy-mm-dd.taskcraft.zip (attachment)"))
 op("post", "/projects/{key}/clone", "cloneProject", "Projects", "Clone a project",
-   desc="Project admins. A new project with this one's configuration: description, workflow (statuses in their order, allowed moves), issue types, "
+   desc="Project admins who are allowed to create projects in the workspace. A new project with this one's configuration: description, workflow (statuses in their order, allowed moves), issue types, "
    "custom fields with their choices, resolutions, components, releases, sprints, icon, colour and settings such as estimation and the default assignee. "
    "With `issues` its issues come along too — with their history, comments, time logs, files, watchers, links between them, sub-tasks and tests — as new "
    "issues of the copy (the originals keep their keys). The caller becomes the copy's admin.",
@@ -3420,6 +3422,7 @@ op("put", "/admin/workspace", "updateWorkspace", "Administration", "Rename the w
    desc="Workspace admins. Only the fields sent change.",
    req=body(obj({
        "name": d(txt, "the workspace's name (empty: unchanged)"),
+       "adminOnlyProjectCreation": d(boolean, "restrict creating and cloning projects to workspace admins and owners (default false)"),
        "accentColor": null(txt, "#rrggbb (null: the built-in colour)"),
        "defaultLanguage": null(txt, "interface language for people who haven't picked one: en, de, fr or it (null: the browser's)"),
        "weekStart": null(enum("monday", "sunday"), "first day of the week in calendars (default monday)"),

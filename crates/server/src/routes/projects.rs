@@ -363,10 +363,25 @@ pub async fn apply_template(tx: &mut Transaction<'_, Postgres>, project: Uuid, k
     Ok(())
 }
 
-pub async fn create(State(state): State<AppState>, CurrentUser(user): CurrentUser, Json(req): Json<NewProject>) -> ApiResult<(StatusCode, Json<Value>)> {
+pub fn can_create_projects(user: &User, settings: &Value) -> bool {
+    user.is_admin() || (!user.is_guest() && settings["adminOnlyProjectCreation"] != json!(true))
+}
+
+pub async fn require_project_creation(state: &AppState, user: &User) -> ApiResult<()> {
     if user.is_guest() {
         return Err(ApiError::Denied("guests can't create projects".into()));
     }
+    if !user.is_admin() {
+        let settings: Value = sqlx::query_scalar("SELECT settings FROM workspaces WHERE id = $1").bind(user.workspace_id).fetch_one(&state.db).await?;
+        if !can_create_projects(user, &settings) {
+            return Err(ApiError::Denied("only workspace admins can create projects".into()));
+        }
+    }
+    Ok(())
+}
+
+pub async fn create(State(state): State<AppState>, CurrentUser(user): CurrentUser, Json(req): Json<NewProject>) -> ApiResult<(StatusCode, Json<Value>)> {
+    require_project_creation(&state, &user).await?;
     let p = create_project(&state, &user, req).await?;
     Ok((StatusCode::CREATED, Json(json!({"id": p.0, "key": p.1}))))
 }

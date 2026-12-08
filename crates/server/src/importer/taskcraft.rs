@@ -712,9 +712,7 @@ pub async fn clone_project(
     Path(key): Path<String>,
     Json(req): Json<CloneProject>,
 ) -> ApiResult<(StatusCode, Json<Value>)> {
-    if user.is_guest() {
-        return Err(ApiError::Denied("guests can't create projects".into()));
-    }
+    crate::routes::projects::require_project_creation(&state, &user).await?;
     let (p, _) = crate::routes::projects::by_key(&state, &user, &key, Role::Admin).await?;
     let new_key = crate::routes::projects::valid_key(&req.key)?;
     let name: String = req.name.trim().chars().take(200).collect();
