@@ -126,14 +126,14 @@ async fn create_session_inner(state: &AppState, user_id: Uuid, headers: &HeaderM
          SELECT $1, $2, now() + make_interval(days => $3), $4, $5, $6
          WHERE NOT $6 OR EXISTS (SELECT 1 FROM bypass_allowed)",
     )
-        .bind(token_hash(&token))
-        .bind(user_id)
-        .bind(days as i32)
-        .bind(ua)
-        .bind(ip)
-        .bind(sso_mfa_bypassed)
-        .execute(&state.db)
-        .await?;
+    .bind(token_hash(&token))
+    .bind(user_id)
+    .bind(days as i32)
+    .bind(ua)
+    .bind(ip)
+    .bind(sso_mfa_bypassed)
+    .execute(&state.db)
+    .await?;
     if added.rows_affected() == 0 {
         return Ok(None);
     }
