@@ -1,4 +1,6 @@
 {
+  "Navigation sidebar width": "Largeur de la barre de navigation",
+  "Only workspace admins can create or clone projects": "Seuls les administrateurs de l’espace de travail peuvent créer ou cloner des projets",
   "— ignore —": "— ignorer —",
   "“{ending}” isn’t a file ending; write them like exe, bat, docm": "« {ending} » n’est pas une extension de fichier ; écrivez-les comme exe, bat, docm",
   "“{name}” by e-mail": "« {name} » par e-mail",

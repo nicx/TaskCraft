@@ -101,6 +101,7 @@ mod tests {
     #[test]
     fn languages_and_fallbacks() {
         assert_eq!(lang([Some("de-CH")]), "de");
+        assert_eq!(lang([Some("de-x-du")]), "de");
         assert_eq!(lang([None, Some("fr")]), "fr");
         assert_eq!(lang([Some("es"), Some("it")]), "it", "a language without e-mails, then the workspace's");
         assert_eq!(lang([Some("en"), Some("de")]), "en");

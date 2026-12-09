@@ -42,8 +42,12 @@ is generated, don't edit it by hand.
 
 ## Writing good translations
 
-- **Address people the way the language does in software**: German uses the formal *Sie*
-  throughout; French uses *vous*; Italian addresses people informally (*tu*). Stay consistent.
+- **Address people the way the language does in software**: German uses the formal *Sie* in
+  `de.json`. *Deutsch (Du)* loads `de-x-du.json` over it and is the default when the interface
+  detects German from the browser. An explicit profile or workspace language takes precedence.
+  Add a matching informal entry when a message addresses the reader, and use the base catalog
+  for neutral messages. The variant shares German formatting, search, and the existing German email catalog.
+  French uses *vous*; Italian addresses people informally (*tu*). Stay consistent.
 - **Use the established terms** of the catalog: look up how *issue*, *sprint*, *release*,
   *workspace*, *time log* are already translated and use the same words (German: *Vorgang*,
   *Sprint*, *Release*, *Arbeitsbereich*, *Zeiteintrag*).
@@ -74,7 +78,7 @@ is generated, don't edit it by hand.
 ```bash
 cd web
 node scripts/i18n.mjs extract          # updates messages.json from the code
-node scripts/i18n.mjs check de fr it   # missing, unused and lost-placeholder keys per language
+node scripts/i18n.mjs check de de-x-du fr it   # checks the Du variant with its base catalog
 ```
 
 `check` exits with an error while something is missing, and lists unused keys (left over from

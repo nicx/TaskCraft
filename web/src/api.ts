@@ -73,6 +73,8 @@ export interface User {
 }
 
 export interface Me {
+  canCreateProjects?: boolean
+  adminOnlyProjectCreation?: boolean
   user: User | null
   profile?: { title: string | null; locale: string | null; timezone: string | null }
   preferences?: Record<string, any>

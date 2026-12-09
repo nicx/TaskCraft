@@ -12,10 +12,14 @@ use crate::error::{ApiError, ApiResult};
 
 pub async fn put_workspace(State(state): State<AppState>, CurrentUser(user): CurrentUser, Json(req): Json<Value>) -> ApiResult<StatusCode> {
     require_admin(&user)?;
-    if let Some(n) = req["name"].as_str().map(str::trim).filter(|n| !n.is_empty()) {
-        sqlx::query("UPDATE workspaces SET name = $2 WHERE id = $1").bind(user.workspace_id).bind(n).execute(&state.db).await?;
+    let name = req["name"].as_str().map(str::trim).filter(|n| !n.is_empty());
+    let mut tx = state.db.begin().await?;
+    let mut settings: Value =
+        sqlx::query_scalar("SELECT settings FROM workspaces WHERE id = $1 FOR UPDATE").bind(user.workspace_id).fetch_one(&mut *tx).await?;
+    if let Some(value) = req.get("adminOnlyProjectCreation") {
+        let admin_only = value.as_bool().ok_or_else(|| ApiError::bad("adminOnlyProjectCreation must be a boolean"))?;
+        settings["adminOnlyProjectCreation"] = json!(admin_only);
     }
-    let mut settings: Value = sqlx::query_scalar("SELECT settings FROM workspaces WHERE id = $1").bind(user.workspace_id).fetch_one(&state.db).await?;
     if let Some(u) = req.get("uploads") {
         settings["uploads"] = crate::files::check_settings(u, state.config.max_upload_mb)?;
     }
@@ -34,7 +38,13 @@ pub async fn put_workspace(State(state): State<AppState>, CurrentUser(user): Cur
             settings[k] = v.clone();
         }
     }
-    sqlx::query("UPDATE workspaces SET settings = $2 WHERE id = $1").bind(user.workspace_id).bind(settings).execute(&state.db).await?;
+    sqlx::query("UPDATE workspaces SET settings = $2, name = COALESCE($3, name) WHERE id = $1")
+        .bind(user.workspace_id)
+        .bind(settings)
+        .bind(name)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
     if req.get("defaultLanguage").is_some() {
         // search understands the new language (stems) once issues and files are indexed again
         crate::extract::set_language_soon(&state, user.workspace_id);

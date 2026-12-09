@@ -49,10 +49,11 @@ if (cmd === 'extract') {
   fs.writeFileSync(path.join(localesDir, 'messages.json'), JSON.stringify(keys, null, 1) + '\n')
   console.log(`${keys.length} messages`)
 } else if (cmd === 'check') {
-  const langs = codes.length ? codes : fs.readdirSync(localesDir).filter((f) => /^[a-z]{2}\.json$/.test(f) && f !== 'en.json').map((f) => f.slice(0, 2))
+  const langs = codes.length ? codes : fs.readdirSync(localesDir).filter((f) => /^(?:[a-z]{2}|de-x-du)\.json$/.test(f) && f !== 'en.json').map((f) => f.slice(0, -5))
+  const readCatalog = (code) => JSON.parse(fs.readFileSync(path.join(localesDir, `${code}.json`), 'utf8'))
   let bad = false
   for (const code of langs) {
-    const cat = JSON.parse(fs.readFileSync(path.join(localesDir, `${code}.json`), 'utf8'))
+    const cat = code === 'de-x-du' ? { ...readCatalog('de'), ...readCatalog(code) } : readCatalog(code)
     const missing = keys.filter((k) => !(k in cat))
     const unused = Object.keys(cat).filter((k) => !keys.includes(k))
     // every placeholder must survive translation (the `one` form may spell out its number), and none may be invented

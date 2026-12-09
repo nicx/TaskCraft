@@ -461,7 +461,7 @@ test('provisioning: a token for the identity provider', async ({ page, request, 
   })
   expect(r.status()).toBe(201)
   await page.reload()
-  await expect(page.getByText('Entra ID')).toBeVisible()
+  await expect(page.getByText('Entra ID', { exact: true })).toBeVisible()
   await expect(page.getByText(/Last request/)).toBeVisible()
   await a11y(page)
   await page.goto('/admin/users')

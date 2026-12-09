@@ -55,6 +55,8 @@ async fn stems_and_files() {
     // German: "Haus" finds "Häuser" once the issues are indexed again (in the background)
     assert!(send(&c, Method::PUT, app.url("/admin/workspace"), json!({"defaultLanguage": "de"})).await.0 < 300);
     assert_eq!(eventually(&c, &app, "text ~ Haus").await, ["SRC-3"]);
+    // The informal interface uses the same stemmer, including for new issues and files.
+    assert!(send(&c, Method::PUT, app.url("/admin/workspace"), json!({"defaultLanguage": "de-x-du"})).await.0 < 300);
     // new issues take the workspace's language
     post(&c, app.url("/issues"), json!({"projectKey": "SRC", "title": "Neue Rechnungen"})).await;
     assert_eq!(keys(&c, &app, "text ~ Rechnung").await, ["SRC-4"]);

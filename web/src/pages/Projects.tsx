@@ -35,14 +35,14 @@ export default function Projects() {
         {admin && (
           <Link className="btn" to="/admin/import" title={t('Import a backup from another tracker')}><ArchiveRestore size={15} /> {t('Import')}</Link>
         )}
-        {me?.user?.role !== 'guest' && (
+        {me?.canCreateProjects && (
           <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={15} /> {t('Create project')}</button>
         )}
       </div>
       {projects.isLoading && <Loading />}
       {projects.data && list.length === 0 && (
         <Empty icon={<Kanban size={34} />} title={archived ? t('No archived projects') : t('No projects yet')}>
-          {!archived && t('A project holds issues, a workflow and boards. Start one from a template.')}
+          {!archived && me?.canCreateProjects && t('A project holds issues, a workflow and boards. Start one from a template.')}
           {!archived && admin && (
             <p>
               <Link to="/admin/import">{t('Moving from another tracker? Import its backup.')}</Link>
@@ -90,7 +90,7 @@ export default function Projects() {
           )
         })}
       </div>
-      {creating && <CreateProject onClose={() => setCreating(false)} />}
+      {creating && me?.canCreateProjects && <CreateProject onClose={() => setCreating(false)} />}
     </div>
   )
 }

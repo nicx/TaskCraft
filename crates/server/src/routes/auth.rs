@@ -186,6 +186,8 @@ pub async fn me(
     user_json["photo"] = crate::photos::url(user.id, photo_at);
     Ok(Json(json!({
         "user": user_json,
+        "canCreateProjects": super::projects::can_create_projects(&user, &settings),
+        "adminOnlyProjectCreation": settings["adminOnlyProjectCreation"] == json!(true),
         "profile": {"title": title, "locale": locale, "timezone": timezone},
         "preferences": prefs,
         "workspace": {
