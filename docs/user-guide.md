@@ -16,7 +16,7 @@ staying informed. Administrators find the setup in the [admin guide](admin-guide
 
 ## Getting around
 
-**Your work** (the start page) gathers what's yours: issues assigned to you that aren't done, what
+**My work** (the start page) gathers what's yours: issues assigned to you that aren't done, what
 you reported, what you finished this week, what changed on issues you watch, the issues you
 opened last, and the time you logged this week.
 
@@ -275,7 +275,7 @@ and mute the kinds you don't want.
 - **API tokens** for scripts and assistants (read-only or read/write); see the API section of the
   README and the built-in API reference.
 - **WikiCraft**: connect your own WikiCraft account to see page titles you have access to.
-- **Your data**: download everything TaskCraft keeps about you as JSON.
+- **My data**: download everything TaskCraft keeps about you as JSON.
 
 ## The command line
 

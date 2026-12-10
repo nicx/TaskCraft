@@ -77,7 +77,7 @@ const SECTIONS = [
   { id: 'calendar', icon: <CalendarDays size={15} />, label: () => t('Calendar feeds') },
   { id: 'timeoff', icon: <CalendarOff size={15} />, label: () => t('Time off') },
   { id: 'wikicraft', icon: <BookOpen size={15} />, label: () => t('WikiCraft') },
-  { id: 'data', icon: <Download size={15} />, label: () => t('Your data') },
+  { id: 'data', icon: <Download size={15} />, label: () => t('My data') },
 ]
 
 function scrollToSection(id: string) {
@@ -132,7 +132,7 @@ export default function Settings() {
               scrollToSection('tokens')
             }}
           />
-          <Section id="data" icon={<Download size={16} />} title={t('Your data')} desc={t('Everything TaskCraft keeps about you, as one JSON file: your profile, access, issues, comments, time, notifications, devices and tokens (never their secrets) and what you did in the audit log.')}>
+          <Section id="data" icon={<Download size={16} />} title={t('My data')} desc={t('Everything TaskCraft keeps about you, as one JSON file: your profile, access, issues, comments, time, notifications, devices and tokens (never their secrets) and what you did in the audit log.')}>
             <a className="btn" href="/api/me/export" download>
               <Download size={15} /> {t('Download my data')}
             </a>

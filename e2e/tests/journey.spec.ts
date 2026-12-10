@@ -294,7 +294,7 @@ test('service desk: a public request form, the portal, answers both ways', async
   await a11y(p)
   await p.goto(await signInLink(email))
   await p.getByRole('button', { name: 'Continue' }).click()
-  await expect(p.getByRole('heading', { name: 'Your requests', level: 1 })).toBeVisible()
+  await expect(p.getByRole('heading', { name: 'My requests', level: 1 })).toBeVisible()
   await a11y(p)
   await p.getByRole('link', { name: /The invoice shows the wrong address/ }).click()
   await expect(p.getByRole('heading', { name: 'The invoice shows the wrong address', level: 1 })).toBeVisible()

@@ -274,7 +274,7 @@ script straight into an automation rule to compute fields of the issue. How to w
 
 ## Privacy and retention
 
-- Everyone downloads what TaskCraft keeps about them (*Profile & settings → Your data*);
+- Everyone downloads what TaskCraft keeps about them (*Profile & settings → My data*);
   administrators can download it for anyone.
 - **Retention** rules delete old trash, audit entries, e-mail logs and read notifications.
 - Removing a person anonymizes them, as described above.

@@ -28,7 +28,7 @@ function FeedAddress({ url, onDone }: { url: string; onDone: () => void }) {
   return (
     <div className="st-reveal" role="status">
       <div className="st-reveal-head">
-        <Check size={16} /> <strong>{t('Your calendar address')}</strong>
+        <Check size={16} /> <strong>{t('My calendar address')}</strong>
         <span className="spacer" />
         <button type="button" className="btn btn-sm btn-ghost" onClick={onDone}>{t('Done [[close]]')}</button>
       </div>

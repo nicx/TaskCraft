@@ -83,7 +83,7 @@ One binary, PostgreSQL, optional S3. Built with the same stack as WikiCraft.
   into the sidebar, and **subscriptions**: a filter's results e-mailed on a schedule
 - **Timeline**: epics and issues on a calendar, drag to reschedule, dependency arrows with
   conflict warnings; **Calendar**: issues by due or start date, drag to another day
-- **Your work**: assigned, recently viewed, watching, reported, finished; activity of your projects
+- **My work**: assigned, recently viewed, watching, reported, finished; activity of your projects
 - **Time off**: absences (whole or half days; why only for the person and admins) with a
   substitute who hears about new assignments and missed goals; public holidays per region
   calendar; "away until …" in pickers, mentions, the portfolio and the calendar; each sprint's

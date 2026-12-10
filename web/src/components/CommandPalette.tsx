@@ -61,7 +61,7 @@ export default function CommandPalette({ onClose, onCreate }: { onClose: () => v
     }
     const actions: Item[] = [
       { id: 'create', group: t('Actions'), icon: <Plus size={15} />, label: t('Create issue'), hint: <span className="kbd">C</span>, run: () => onCreate() },
-      { id: 'home', group: t('Actions'), icon: <House size={15} />, label: t('Go to your work'), run: go(() => nav('/')) },
+      { id: 'home', group: t('Actions'), icon: <House size={15} />, label: t('Go to my work'), run: go(() => nav('/')) },
       { id: 'projects', group: t('Actions'), icon: <FolderKanban size={15} />, label: t('Go to projects'), run: go(() => nav('/projects')) },
       { id: 'filters', group: t('Actions'), icon: <ListFilter size={15} />, label: t('Filter issues'), run: go(() => nav('/search')) },
       { id: 'timesheet', group: t('Actions'), icon: <Timer size={15} />, label: t('Open my timesheet'), run: go(() => nav('/timesheet')) },

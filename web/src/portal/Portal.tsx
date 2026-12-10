@@ -281,7 +281,7 @@ function NotFound() {
 // ---- start page --------------------------------------------------------------------------------
 
 function Home({ info }: { info: Info }) {
-  useTitle(info.email ? t('Your requests') : t('Follow your requests'))
+  useTitle(info.email ? t('My requests') : t('Follow your requests'))
   if (info.email)
     return (
       <>
@@ -303,7 +303,7 @@ function Requests() {
   const q = useQuery({ queryKey: ['portal-requests'], queryFn: () => api.get<{ requests: Listed[] }>('/portal/requests') })
   return (
     <section aria-labelledby="portal-requests-h">
-      <h1 id="portal-requests-h">{t('Your requests')}</h1>
+      <h1 id="portal-requests-h">{t('My requests')}</h1>
       {q.isLoading ? (
         <Busy />
       ) : q.error || !q.data ? (
@@ -454,7 +454,7 @@ function UseLink({ info }: { info: Info }) {
 function BackLink() {
   return (
     <p className="portal-back">
-      <Link to="/portal"><ArrowLeft size={14} aria-hidden /> {t('Your requests')}</Link>
+      <Link to="/portal"><ArrowLeft size={14} aria-hidden /> {t('My requests')}</Link>
     </p>
   )
 }
@@ -504,14 +504,14 @@ function RequestPage({ info }: { info: Info }) {
 
       {docText(r.description).trim() && (
         <section className="portal-section" aria-labelledby="portal-desc-h">
-          <h2 id="portal-desc-h">{t('Your request')}</h2>
+          <h2 id="portal-desc-h">{t('My request')}</h2>
           <div className="portal-doc"><RichDoc doc={r.description} /></div>
         </section>
       )}
 
       {r.files.length > 0 && (
         <section className="portal-section" aria-labelledby="portal-files-h">
-          <h2 id="portal-files-h">{t('Your files')}</h2>
+          <h2 id="portal-files-h">{t('My files')}</h2>
           <ul className="portal-files">
             {r.files.map((f) => (
               <li key={f.id}>

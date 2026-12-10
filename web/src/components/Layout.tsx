@@ -155,7 +155,7 @@ export default function Layout() {
             </>
           ) : (
             <>
-              <NavLink to="/" end className="nav-item"><House size={16} /> <span className="nav-label">{t('Your work')}</span></NavLink>
+              <NavLink to="/" end className="nav-item"><House size={16} /> <span className="nav-label">{t('My work')}</span></NavLink>
               <NavLink to="/projects" className="nav-item"><FolderKanban size={16} /> <span className="nav-label">{t('Projects')}</span></NavLink>
               <NavLink to="/search" className="nav-item"><ListFilter size={16} /> <span className="nav-label">{t('Filters')}</span></NavLink>
               <NavLink to="/dashboards" className="nav-item"><LayoutDashboard size={16} /> <span className="nav-label">{t('Dashboards')}</span></NavLink>
