@@ -408,7 +408,7 @@ test('approvals: a status waits for a decision', async ({ page }) => {
   // it waits on the start page; the issue shows who is asked and takes the decision
   await page.goto('/')
   const waiting = page.locator('.ap-home')
-  await expect(waiting.getByRole('heading', { name: 'Waiting for your approval' })).toBeVisible()
+  await expect(waiting.getByRole('heading', { name: 'Waiting for my approval' })).toBeVisible()
   await waiting.getByText('Rotate the backup keys').click()
   const panel = page.locator('.ap-panel')
   await expect(panel.getByRole('heading', { name: 'Waiting for approval' })).toBeVisible()

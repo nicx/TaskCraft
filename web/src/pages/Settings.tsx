@@ -472,7 +472,7 @@ function AppearanceSection() {
 // ---- notifications ----
 
 const KINDS: { id: string; label: () => string; desc: () => string }[] = [
-  { id: 'assigned', label: () => t('Assigned to you'), desc: () => t('Someone makes you the assignee of an issue.') },
+  { id: 'assigned', label: () => t('Assigned to me'), desc: () => t('Someone makes you the assignee of an issue.') },
   { id: 'mentioned', label: () => t('Mentions'), desc: () => t('Someone @mentions you in a description or comment.') },
   { id: 'commented', label: () => t('Comments'), desc: () => t('New comments on issues you watch.') },
   { id: 'status', label: () => t('Status changes'), desc: () => t('Issues you watch move to another status.') },

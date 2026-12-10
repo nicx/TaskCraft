@@ -45,7 +45,7 @@ const TYPES: { id: WidgetType; label: () => string; hint: () => string }[] = [
   { id: 'velocity', label: () => t('Velocity'), hint: () => t('Committed vs completed per sprint') },
   { id: 'flow', label: () => t('Cumulative flow'), hint: () => t('Issues per status over time') },
   { id: 'created', label: () => t('Created vs resolved'), hint: () => t('New and finished issues per day') },
-  { id: 'activity', label: () => t('Activity'), hint: () => t('Recent changes in your projects') },
+  { id: 'activity', label: () => t('Activity'), hint: () => t('Recent changes in my projects') },
   { id: 'mywork', label: () => t('My work'), hint: () => t('Issues assigned to whoever looks at the dashboard') },
   { id: 'customertime', label: () => t('Time per customer'), hint: () => t('Hours logged this month for each customer, billable and not') },
   { id: 'note', label: () => t('Note'), hint: () => t('Text in Markdown: links, goals, reminders') },
@@ -106,7 +106,7 @@ function DashboardList() {
               <strong style={{ flex: 1 }}>{d.name}</strong>
               {d.shared && <span className="badge"><Share2 size={11} /> {t('shared')}</span>}
             </div>
-            <div className="faint small">{t('{count} widgets', { count: d.widgets.length })} · {d.mine ? t('yours') : d.ownerName} · {ago(d.updatedAt)}</div>
+            <div className="faint small">{t('{count} widgets', { count: d.widgets.length })} · {d.mine ? t('mine') : d.ownerName} · {ago(d.updatedAt)}</div>
           </Link>
         ))}
       </div>

@@ -235,7 +235,7 @@ by hand, and moving it anywhere else withdraws the request.
 
 When it's your turn, the issue offers **Approve** and **Reject** (a comment lands in the
 history), and *Hand over to…* passes your decision to a colleague. Everything that waits for you
-is on the start page under *Waiting for your approval*, or search `approver = me()`. The button
+is on the start page under *Waiting for my approval*, or search `approver = me()`. The button
 in the e-mail opens a page that asks again before anything is decided. If you're away with a
 substitute (*Time off*), they're asked as well. Whoever asked hears how it ended; by default
 they can't approve their own request. Useful searches: `approval = pending`,

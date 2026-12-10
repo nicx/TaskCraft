@@ -70,7 +70,7 @@ export default function Home() {
         </div>
       )}
       <div className="stat-row">
-        <Stat value={w?.assigned.length} label={t('Open issues assigned to you')} />
+        <Stat value={w?.assigned.length} label={t('My open issues')} />
         <Stat value={dueWeek} label={t('Due this week')} />
         <Stat value={overdue} label={t('Overdue')} tone={overdue ? 'danger' : undefined} />
         <Stat value={w?.doneThisWeek.length} label={t('Finished in the last 7 days')} tone="success" />
@@ -94,7 +94,7 @@ export default function Home() {
           </div>
           {work.isLoading && <Loading />}
           {w && list.length === 0 && (
-            <Empty icon={tab === 'assigned' ? <CircleCheck size={32} /> : <Inbox size={32} />} title={tab === 'assigned' ? t('Nothing assigned to you') : t('Nothing here yet')}>
+            <Empty icon={tab === 'assigned' ? <CircleCheck size={32} /> : <Inbox size={32} />} title={tab === 'assigned' ? t('Nothing assigned to me') : t('Nothing here yet')}>
               {tab === 'assigned' && t('Issues assigned to you show up here, the ones in progress first.')}
             </Empty>
           )}

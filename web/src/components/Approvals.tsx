@@ -352,7 +352,7 @@ export function MyApprovals({ open }: { open: (key: string) => void }) {
   if (list.length === 0) return null
   return (
     <section className="panel ap-home">
-      <div className="panel-head"><h2><Stamp size={15} /> {t('Waiting for your approval')}</h2><span className="badge badge-warning">{list.length}</span></div>
+      <div className="panel-head"><h2><Stamp size={15} /> {t('Waiting for my approval')}</h2><span className="badge badge-warning">{list.length}</span></div>
       <div className="panel-body">
         {list.map((a) => {
           const step = a.steps.find((s) => a.canDecide.includes(s.id))
