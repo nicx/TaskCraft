@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
-import { Logo, useSetup } from '../ui'
+import { Logo, SignInBrand, useSetup } from '../ui'
 import { SsoButtons, useSignInOptions } from '../components/Sso'
 import { PasskeySignIn, SecondStep } from '../components/SignInSteps'
 
@@ -90,7 +90,7 @@ export function Login() {
           }
         }}
       >
-        <Logo />
+        <SignInBrand />
         <h1>{t('Log in')}</h1>
         {sso.data && <SsoButtons options={sso.data} next={next} passwordForm={passwordForm} />}
         {passwordForm && (
@@ -138,7 +138,7 @@ export function ForgotPassword() {
           }
         }}
       >
-        <Logo />
+        <SignInBrand />
         <h1>{t('Reset your password')}</h1>
         {sent ? (
           <div role="status">
@@ -185,7 +185,7 @@ export function Welcome() {
           }
         }}
       >
-        <Logo />
+        <SignInBrand />
         {info.error ? (
           <>
             <h1>{t('This link doesn’t work')}</h1>

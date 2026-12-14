@@ -193,6 +193,7 @@ table.list tr:hover td { background: var(--bg-soft); }
 .auth { min-height: 100%; display: grid; place-items: center; background: radial-gradient(1000px 520px at 15% -10%, var(--accent-soft), transparent), var(--bg-soft); padding: 24px; }
 .auth-card { width: 100%; max-width: 420px; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 32px; box-shadow: var(--shadow); }
 .auth-card h1 { margin: 16px 0 4px; font-size: 22px; }
+.auth-card .logo { max-width: 100%; }
 .logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; color: var(--text); }
 .logo svg { width: 24px; height: 24px; flex: none; }
 .logo .ws-logo { height: 26px; width: auto; max-width: 96px; object-fit: contain; border-radius: 5px; flex: none; }

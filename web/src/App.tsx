@@ -1,10 +1,9 @@
 import { t } from './i18n'
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { api, setDateSettings } from './api'
+import { setDateSettings } from './api'
 import { chooseLanguage, locale, rememberLanguage } from './i18n'
-import { Loading, ToastProvider, useMe, useProject } from './ui'
+import { Loading, ToastProvider, useMe, useProject, useSetup } from './ui'
 import { useLiveUpdates } from './live'
 import { applyAccent } from './look'
 import Layout from './components/Layout'
@@ -39,13 +38,8 @@ const Assets = lazy(() => import('./pages/Assets'))
 const Tests = lazy(() => import('./pages/Tests'))
 const TestRun = lazy(() => import('./pages/TestRun'))
 
-interface SetupStatus {
-  needsSetup: boolean
-  branding?: { name: string; favicon: string } | null
-}
-
 export default function App() {
-  const setup = useQuery({ queryKey: ['setup'], queryFn: () => api.get<SetupStatus>('/setup') })
+  const setup = useSetup()
   const me = useMe()
   const loc = useLocation()
   const user = me.data?.user

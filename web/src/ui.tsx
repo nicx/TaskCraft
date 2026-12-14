@@ -11,7 +11,10 @@ export function useMe() {
 
 /** Whether the workspace still needs setting up, and what this server offers (`mail`: e-mail is configured). */
 export function useSetup() {
-  return useQuery({ queryKey: ['setup'], queryFn: () => api.get<{ needsSetup: boolean; mail?: boolean }>('/setup') })
+  return useQuery({
+    queryKey: ['setup'],
+    queryFn: () => api.get<{ needsSetup: boolean; mail?: boolean; branding?: { name: string; favicon: string } | null }>('/setup'),
+  })
 }
 
 /** "Away until …" for someone who's away today. */
@@ -59,18 +62,26 @@ export function useProject(key: string | undefined) {
   return useQuery({ queryKey: ['project', key?.toUpperCase()], queryFn: () => api.get<Project>(`/projects/${encodeURIComponent(key!)}`), enabled: !!key, staleTime: 60_000 })
 }
 
-export function Logo({ name }: { name?: string }) {
+export function Logo({ name, src }: { name?: string; src?: string }) {
   return (
     <span className="logo">
-      <svg viewBox="0 0 32 32" aria-hidden>
-        <rect width="32" height="32" rx="7" fill="var(--accent)" />
-        <rect x="7" y="8" width="5" height="16" rx="1.5" fill="#fff" />
-        <rect x="13.5" y="8" width="5" height="11" rx="1.5" fill="#fff" opacity=".85" />
-        <rect x="20" y="8" width="5" height="7" rx="1.5" fill="#fff" opacity=".7" />
-      </svg>
+      {src ? <img className="ws-logo" src={src} alt="" /> : (
+        <svg viewBox="0 0 32 32" aria-hidden>
+          <rect width="32" height="32" rx="7" fill="var(--accent)" />
+          <rect x="7" y="8" width="5" height="16" rx="1.5" fill="#fff" />
+          <rect x="13.5" y="8" width="5" height="11" rx="1.5" fill="#fff" opacity=".85" />
+          <rect x="20" y="8" width="5" height="7" rx="1.5" fill="#fff" opacity=".7" />
+        </svg>
+      )}
       <span className="logo-text">{name ?? 'TaskCraft'}</span>
     </span>
   )
+}
+
+/** Before sign-in, the same public workspace image is available as the browser favicon. */
+export function SignInBrand() {
+  const branding = useSetup().data?.branding
+  return <Logo name={branding?.name} src={branding?.favicon} />
 }
 
 /** A person's initials on their colour. `decorative` when their name is written next to it. */

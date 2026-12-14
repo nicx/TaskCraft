@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Fingerprint } from 'lucide-react'
 import { api } from '../api'
 import { cancelled, passkeysSupported, signWithPasskey } from '../passkeys'
-import { Logo } from '../ui'
+import { SignInBrand } from '../ui'
 import './Security.css'
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -67,7 +67,7 @@ export function SecondStep({ token, methods: known, next, onCancel }: { token: s
   return (
     <div className="auth">
       <form className="auth-card" onSubmit={submit}>
-        <Logo />
+        <SignInBrand />
         <h1>{t('Two-factor sign-in')}</h1>
         {byPasskey && (
           <>
