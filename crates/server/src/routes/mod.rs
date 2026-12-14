@@ -352,7 +352,7 @@ pub fn router(state: AppState) -> Router {
         .merge(portal_routes().route_layer(axum::middleware::from_fn_with_state(state.clone(), crate::features::portal_switch)))
         .route_layer(axum::middleware::from_fn_with_state(state.clone(), crate::metrics::track))
         .layer(DefaultBodyLimit::max(max_upload.max(2 * 1024 * 1024)));
-    let spa = crate::web_assets::service(&state.config.static_dir);
+    let web = crate::web_assets::router(&state.config.static_dir, state.db.clone());
     let hsts = state.config.base_url.starts_with("https://").then(|| {
         tower_http::set_header::SetResponseHeaderLayer::if_not_present(
             axum::http::header::STRICT_TRANSPORT_SECURITY,
@@ -368,7 +368,7 @@ pub fn router(state: AppState) -> Router {
         .nest("/api", api)
         // SCIM provisioning for identity providers (bearer tokens from Administration → Provisioning)
         .nest("/scim/v2", crate::scim::routes())
-        .fallback_service(spa)
+        .merge(web)
         .layer(tower_http::compression::CompressionLayer::new())
         .layer(tower_http::request_id::PropagateRequestIdLayer::x_request_id())
         .layer(tower_http::trace::TraceLayer::new_for_http().make_span_with(|req: &axum::http::Request<_>| {

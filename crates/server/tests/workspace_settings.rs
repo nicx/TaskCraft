@@ -37,7 +37,9 @@ use serde_json::json;
 
 #[tokio::test]
 async fn features_announcement_and_logo() {
-    let app = spawn().await;
+    let static_dir = tempfile::tempdir().unwrap();
+    std::fs::write(static_dir.path().join("index.html"), include_bytes!("../../../web/index.html")).unwrap();
+    let app = spawn_with(|config| config.static_dir = static_dir.path().to_path_buf()).await;
     let c = app.setup(false).await;
     let (member, _) = app.user(&c, "Max Member", "max@example.com", "member").await;
     post(&c, app.url("/projects"), json!({"key": "WEB", "name": "Website", "template": "kanban"})).await;
@@ -92,6 +94,11 @@ async fn features_announcement_and_logo() {
     assert_eq!(branding["favicon"], me["workspace"]["favicon"]);
     let favicon = branding["favicon"].as_str().unwrap();
     assert!(favicon.starts_with("/api/workspace/favicon?v="), "{favicon}");
+    for path in ["/", "/index.html", "/issues/WEB-1"] {
+        let r = reqwest::get(format!("{}{path}", app.base)).await.unwrap().error_for_status().unwrap();
+        assert_eq!(r.headers()["cache-control"], "no-store");
+        assert!(r.text().await.unwrap().contains(&format!(r#"<link rel="icon" href="{favicon}""#)), "{path}");
+    }
     let r = reqwest::get(format!("{}{favicon}", app.base)).await.unwrap();
     assert_eq!(r.headers()["content-type"], "image/png");
     assert_eq!(r.bytes().await.unwrap().to_vec(), png);
@@ -99,6 +106,8 @@ async fn features_announcement_and_logo() {
     let me = get(&member, app.url("/me")).await;
     assert_eq!(me["workspace"]["logo"], serde_json::Value::Null);
     assert_eq!(me["workspace"]["favicon"], "/favicon.svg");
+    let html = reqwest::get(&app.base).await.unwrap().text().await.unwrap();
+    assert!(html.contains(r#"<link rel="icon" href="/favicon.svg""#));
 }
 
 #[tokio::test]

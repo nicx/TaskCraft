@@ -55,7 +55,7 @@ export default function App() {
   useEffect(() => {
     document.title = workspaceName || 'TaskCraft'
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
-    if (icon) icon.href = favicon ?? '/api/workspace/favicon'
+    if (icon && favicon) icon.href = favicon
   }, [workspaceName, favicon])
   // the workspace requires two-factor authentication and this person hasn't set it up yet
   const gate = useTwoFactorGate(!!user && !!me.data?.mustSetUpTwoFactor)
