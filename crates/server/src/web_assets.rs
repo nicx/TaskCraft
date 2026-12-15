@@ -28,6 +28,16 @@ struct Embedded;
 const IMMUTABLE: &str = "public, max-age=31536000, immutable";
 const REVALIDATE: &str = "no-cache";
 
+/// The packaged default icon, without going through the workspace favicon routes or the SPA fallback.
+pub async fn default_favicon(static_dir: &Path) -> Response {
+    let file = if static_dir.join("index.html").is_file() { tokio::fs::read(static_dir.join("favicon.svg")).await.ok() } else { None };
+    let file = file.or_else(|| Embedded::get("favicon.svg").map(|icon| icon.data.into_owned()));
+    match file {
+        Some(bytes) => ([(header::CONTENT_TYPE, "image/svg+xml"), (header::CACHE_CONTROL, REVALIDATE)], bytes).into_response(),
+        None => (StatusCode::NOT_FOUND, [(header::CACHE_CONTROL, REVALIDATE)]).into_response(),
+    }
+}
+
 fn cache_control(path: &str) -> &'static str {
     if path.trim_start_matches('/').starts_with("assets/") { IMMUTABLE } else { REVALIDATE }
 }

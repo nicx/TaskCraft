@@ -214,6 +214,21 @@ pub async fn logo(State(state): State<AppState>, CurrentUser(user): CurrentUser)
 
 /// The workspace mark shown in the browser tab, including before sign-in.
 pub async fn favicon(State(state): State<AppState>) -> ApiResult<Response> {
+    if let Some(response) = workspace_favicon(&state).await? {
+        return Ok(response);
+    }
+    Ok(([(header::CACHE_CONTROL, "no-cache")], axum::response::Redirect::temporary("/favicon.svg")).into_response())
+}
+
+/// Serve the workspace mark directly at the conventional browser icon URLs.
+pub async fn favicon_alias(State(state): State<AppState>) -> ApiResult<Response> {
+    match workspace_favicon(&state).await? {
+        Some(response) => Ok(response),
+        None => Ok(crate::web_assets::default_favicon(&state.config.static_dir).await),
+    }
+}
+
+async fn workspace_favicon(state: &AppState) -> ApiResult<Option<Response>> {
     let workspace: Option<(Uuid, bool)> =
         sqlx::query_as("SELECT id, settings ? 'logo' FROM workspaces ORDER BY created_at LIMIT 1").fetch_optional(&state.db).await?;
     if let Some((id, true)) = workspace
@@ -221,12 +236,12 @@ pub async fn favicon(State(state): State<AppState>) -> ApiResult<Response> {
     {
         let bytes = blob.bytes().await.map_err(|e| ApiError::Internal(e.into()))?;
         if let Some(kind) = image_type(&bytes) {
-            return Ok(
-                ([(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, "no-cache"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], bytes).into_response()
-            );
+            return Ok(Some(
+                ([(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, "no-cache"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], bytes).into_response(),
+            ));
         }
     }
-    Ok(([(header::CACHE_CONTROL, "no-cache")], axum::response::Redirect::temporary("/favicon.svg")).into_response())
+    Ok(None)
 }
 
 pub fn favicon_url(settings: &Value) -> String {

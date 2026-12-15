@@ -39,6 +39,9 @@ use serde_json::json;
 async fn features_announcement_and_logo() {
     let static_dir = tempfile::tempdir().unwrap();
     std::fs::write(static_dir.path().join("index.html"), include_bytes!("../../../web/index.html")).unwrap();
+    let default_icon = include_bytes!("../../../web/public/favicon.svg");
+    std::fs::write(static_dir.path().join("favicon.svg"), default_icon).unwrap();
+    let aliases = ["/favicon.svg", "/favicon.png", "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"];
     let app = spawn_with(|config| config.static_dir = static_dir.path().to_path_buf()).await;
     let c = app.setup(false).await;
     let (member, _) = app.user(&c, "Max Member", "max@example.com", "member").await;
@@ -99,15 +102,30 @@ async fn features_announcement_and_logo() {
         assert_eq!(r.headers()["cache-control"], "no-cache");
         assert!(r.text().await.unwrap().contains(&format!(r#"<link rel="icon" href="{favicon}""#)), "{path}");
     }
-    let r = reqwest::get(format!("{}{favicon}", app.base)).await.unwrap();
-    assert_eq!(r.headers()["content-type"], "image/png");
-    assert_eq!(r.bytes().await.unwrap().to_vec(), png);
+    let anonymous = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+    for path in aliases.into_iter().chain([favicon, "/api/workspace/favicon"]) {
+        let r = anonymous.get(format!("{}{path}", app.base)).send().await.unwrap();
+        assert_eq!(r.status(), 200, "{path}");
+        assert_eq!(r.headers()["content-type"], "image/png", "{path}");
+        assert_eq!(r.headers()["cache-control"], "no-cache", "{path}");
+        assert_eq!(r.bytes().await.unwrap().as_ref(), png.as_slice(), "{path}");
+    }
     assert_eq!(send(&c, Method::DELETE, app.url("/admin/workspace/logo"), serde_json::Value::Null).await.0, 204);
     let me = get(&member, app.url("/me")).await;
     assert_eq!(me["workspace"]["logo"], serde_json::Value::Null);
     assert_eq!(me["workspace"]["favicon"], "/favicon.svg");
     let html = reqwest::get(&app.base).await.unwrap().text().await.unwrap();
     assert!(html.contains(r#"<link rel="icon" href="/favicon.svg""#));
+    for path in aliases {
+        let r = anonymous.get(format!("{}{path}", app.base)).send().await.unwrap();
+        assert_eq!(r.status(), 200, "{path}");
+        assert_eq!(r.headers()["content-type"], "image/svg+xml", "{path}");
+        assert_eq!(r.headers()["cache-control"], "no-cache", "{path}");
+        assert_eq!(r.bytes().await.unwrap().as_ref(), default_icon, "{path}");
+    }
+    let r = anonymous.get(app.url("/workspace/favicon")).send().await.unwrap();
+    assert_eq!(r.status(), 307);
+    assert_eq!(r.headers()["location"], "/favicon.svg");
 }
 
 #[tokio::test]
