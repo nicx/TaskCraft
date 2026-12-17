@@ -4,7 +4,7 @@
 
 use axum::body::Body;
 use axum::extract::{Request, State};
-use axum::http::{StatusCode, header};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use bytes::Bytes;
@@ -213,32 +213,42 @@ pub async fn logo(State(state): State<AppState>, CurrentUser(user): CurrentUser)
 }
 
 /// The workspace mark shown in the browser tab, including before sign-in.
-pub async fn favicon(State(state): State<AppState>) -> ApiResult<Response> {
-    if let Some(response) = workspace_favicon(&state).await? {
+pub async fn favicon(State(state): State<AppState>, headers: HeaderMap) -> ApiResult<Response> {
+    if let Some(response) = workspace_favicon(&state, &headers).await? {
         return Ok(response);
     }
     Ok(([(header::CACHE_CONTROL, "no-cache")], axum::response::Redirect::temporary("/favicon.svg")).into_response())
 }
 
 /// Serve the workspace mark directly at the conventional browser icon URLs.
-pub async fn favicon_alias(State(state): State<AppState>) -> ApiResult<Response> {
-    match workspace_favicon(&state).await? {
+pub async fn favicon_alias(State(state): State<AppState>, headers: HeaderMap) -> ApiResult<Response> {
+    match workspace_favicon(&state, &headers).await? {
         Some(response) => Ok(response),
-        None => Ok(crate::web_assets::default_favicon(&state.config.static_dir).await),
+        None => Ok(crate::web_assets::default_favicon(&state.config.static_dir, &headers).await),
     }
 }
 
-async fn workspace_favicon(state: &AppState) -> ApiResult<Option<Response>> {
-    let workspace: Option<(Uuid, bool)> =
-        sqlx::query_as("SELECT id, settings ? 'logo' FROM workspaces ORDER BY created_at LIMIT 1").fetch_optional(&state.db).await?;
-    if let Some((id, true)) = workspace
-        && let Ok(blob) = state.blobs.get(&logo_key(id)).await
+/// The logo as an icon, revalidated by its upload time: a browser that has it gets a 304
+/// without the logo being read from storage.
+async fn workspace_favicon(state: &AppState, headers: &HeaderMap) -> ApiResult<Option<Response>> {
+    let workspace: Option<(Uuid, Option<Value>)> =
+        sqlx::query_as("SELECT id, settings->'logo' FROM workspaces ORDER BY created_at LIMIT 1").fetch_optional(&state.db).await?;
+    let Some((id, Some(logo))) = workspace else { return Ok(None) };
+    let etag = logo["at"].as_i64().map(|at| format!("\"logo-{at}\""));
+    if let Some(etag) = &etag
+        && crate::web_assets::etag_matches(headers, etag)
     {
+        return Ok(Some((StatusCode::NOT_MODIFIED, [(header::ETAG, etag.clone()), (header::CACHE_CONTROL, "no-cache".into())]).into_response()));
+    }
+    if let Ok(blob) = state.blobs.get(&logo_key(id)).await {
         let bytes = blob.bytes().await.map_err(|e| ApiError::Internal(e.into()))?;
         if let Some(kind) = image_type(&bytes) {
-            return Ok(Some(
-                ([(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, "no-cache"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], bytes).into_response(),
-            ));
+            let mut response =
+                ([(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, "no-cache"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], bytes).into_response();
+            if let Some(etag) = etag.and_then(|e| header::HeaderValue::from_str(&e).ok()) {
+                response.headers_mut().insert(header::ETAG, etag);
+            }
+            return Ok(Some(response));
         }
     }
     Ok(None)

@@ -11,10 +11,11 @@ use std::path::Path;
 use axum::Router;
 use axum::body::Body;
 use axum::extract::{Request, State};
-use axum::http::{HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, get_service};
+use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use tower_http::services::ServeDir;
 
@@ -29,13 +30,20 @@ const IMMUTABLE: &str = "public, max-age=31536000, immutable";
 const REVALIDATE: &str = "no-cache";
 
 /// The packaged default icon, without going through the workspace favicon routes or the SPA fallback.
-pub async fn default_favicon(static_dir: &Path) -> Response {
+pub async fn default_favicon(static_dir: &Path, headers: &HeaderMap) -> Response {
     let file = if static_dir.join("index.html").is_file() { tokio::fs::read(static_dir.join("favicon.svg")).await.ok() } else { None };
     let file = file.or_else(|| Embedded::get("favicon.svg").map(|icon| icon.data.into_owned()));
-    match file {
-        Some(bytes) => ([(header::CONTENT_TYPE, "image/svg+xml"), (header::CACHE_CONTROL, REVALIDATE)], bytes).into_response(),
-        None => (StatusCode::NOT_FOUND, [(header::CACHE_CONTROL, REVALIDATE)]).into_response(),
+    let Some(bytes) = file else { return (StatusCode::NOT_FOUND, [(header::CACHE_CONTROL, REVALIDATE)]).into_response() };
+    let etag = format!("\"{}\"", hex::encode(&Sha256::digest(&bytes)[..16]));
+    if etag_matches(headers, &etag) {
+        return (StatusCode::NOT_MODIFIED, [(header::ETAG, etag), (header::CACHE_CONTROL, REVALIDATE.into())]).into_response();
     }
+    ([(header::CONTENT_TYPE, "image/svg+xml".to_string()), (header::CACHE_CONTROL, REVALIDATE.into()), (header::ETAG, etag)], bytes).into_response()
+}
+
+/// Whether the request's `If-None-Match` names `etag`.
+pub fn etag_matches(headers: &HeaderMap, etag: &str) -> bool {
+    headers.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()).is_some_and(|v| v.split(',').any(|t| t.trim() == etag || t.trim() == "*"))
 }
 
 fn cache_control(path: &str) -> &'static str {
@@ -115,7 +123,7 @@ async fn embedded(State(db): State<PgPool>, req: Request) -> Response {
         },
     };
     let etag = format!("\"{}\"", hex::encode(&file.metadata.sha256_hash()[..16]));
-    if req.headers().get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()).is_some_and(|v| v.split(',').any(|t| t.trim() == etag)) {
+    if etag_matches(req.headers(), &etag) {
         return Response::builder().status(StatusCode::NOT_MODIFIED).header(header::ETAG, etag).body(Body::empty()).unwrap_or_default();
     }
     Response::builder()

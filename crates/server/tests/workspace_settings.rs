@@ -110,6 +110,19 @@ async fn features_announcement_and_logo() {
         assert_eq!(r.headers()["cache-control"], "no-cache", "{path}");
         assert_eq!(r.bytes().await.unwrap().as_ref(), png.as_slice(), "{path}");
     }
+    // browsers revalidate the icon: the same logo is a 304, a new upload a new ETag
+    let conditional = |path: &str, etag: &str| anonymous.get(format!("{}{path}", app.base)).header("if-none-match", etag).send();
+    let etag = anonymous.get(format!("{}/favicon.ico", app.base)).send().await.unwrap().headers()["etag"].to_str().unwrap().to_string();
+    for path in aliases.into_iter().chain(["/api/workspace/favicon"]) {
+        let r = conditional(path, &etag).await.unwrap();
+        assert_eq!(r.status(), 304, "{path}");
+        assert_eq!(r.headers()["etag"], etag.as_str(), "{path}");
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    assert_eq!(put(&c, png.clone()).await.unwrap().status(), 204);
+    let r = conditional("/favicon.ico", &etag).await.unwrap();
+    assert_eq!(r.status(), 200);
+    assert_ne!(r.headers()["etag"], etag.as_str());
     assert_eq!(send(&c, Method::DELETE, app.url("/admin/workspace/logo"), serde_json::Value::Null).await.0, 204);
     let me = get(&member, app.url("/me")).await;
     assert_eq!(me["workspace"]["logo"], serde_json::Value::Null);
@@ -122,6 +135,11 @@ async fn features_announcement_and_logo() {
         assert_eq!(r.headers()["content-type"], "image/svg+xml", "{path}");
         assert_eq!(r.headers()["cache-control"], "no-cache", "{path}");
         assert_eq!(r.bytes().await.unwrap().as_ref(), default_icon, "{path}");
+    }
+    let default_etag = anonymous.get(format!("{}/favicon.svg", app.base)).send().await.unwrap().headers()["etag"].to_str().unwrap().to_string();
+    assert_ne!(default_etag, etag);
+    for path in aliases {
+        assert_eq!(conditional(path, &default_etag).await.unwrap().status(), 304, "{path}");
     }
     let r = anonymous.get(app.url("/workspace/favicon")).send().await.unwrap();
     assert_eq!(r.status(), 307);
